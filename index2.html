@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,minimum-scale=1.0,user-scalable=no">
+    <title>記帳打卡</title>
+    <style>
+        /* ========== CSS Variables & Reset ========== */
+        :root {
+            --primary: #4A90D9;
+            --primary-light: #6BA3E0;
+            --primary-dark: #3570B0;
+            --accent: #5CB85C;
+            --accent-dark: #449D44;
+            --danger: #E74C3C;
+            --warning: #F39C12;
+            --bg: #F5F7FA;
+            --card-bg: #FFFFFF;
+            --text-primary: #2C3E50;
+            --text-secondary: #7F8C8D;
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.08);
+            --shadow-md: 0 4px 16px rgba(0,0,0,0.12);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,0.16);
+            --radius-sm: 8px;
+            --radius-md: 16px;
+            --radius-lg: 24px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            touch-action: manipulation;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-primary);
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            overflow: hidden;
+            height: 100%;
+        }
+
+        /* ========== App Container ========== */
+        .app-container {
+            height: 100vh;
+            width: 100vw;
+            max-width: 480px;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+            background: var(--bg);
+        }
+
+        /* ========== Page System ========== */
+        .page {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            transform: translateX(30px);
+            transition: opacity 0.35s ease, transform 0.35s ease;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .page.active {
+            opacity: 1;
+            transform: translateX(0);
+            pointer-events: all;
+            z-index: 10;
+        }
+
+        .page.slide-left {
+            transform: translateX(-30px);
+        }
+
+        /* ========== Header ========== */
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            padding: 16px 20px;
+            padding-top: max(16px, env(safe-area-inset-top));
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 20;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .header h1 {
+            font-size: 1.2em;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: -10%;
+            width: 120%;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            border-radius: 50%;
+            opacity: 0.3;
+            z-index: -1;
+        }
+
+        /* ========== Content Area ========== */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 16px;
+            padding-bottom: 100px;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .content::-webkit-scrollbar {
+            width: 3px;
+        }
+        .content::-webkit-scrollbar-thumb {
+            background: rgba(74, 144, 217, 0.3);
+            border-radius: 3px;
+        }
+
+        /* ========== Cards ========== */
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+            animation: cardSlideUp 0.4s ease forwards;
+            opacity: 0;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        @keyframes cardSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ========== Add Record Page ========== */
+        .time-display {
+            text-align: center;
+            padding: 24px 16px;
+        }
+
+        .time-display .label {
+            font-size: 0.9em;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .time-display .time {
+            font-size: 2.2em;
+            font-weight: 700;
+            color: var(--primary);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.5px;
+        }
+
+        .time-display .date {
+            font-size: 0.95em;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        /* Photo Upload Area */
+        .upload-area {
+            position: relative;
+            width: 100%;
+            height: 200px;
+            border: 3px dashed var(--primary-light);
+            border-radius: var(--radius-md);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            overflow: hidden;
+            background: rgba(74, 144, 217, 0.03);
+        }
+
+        .upload-area:hover, .upload-area:active {
+            border-color: var(--primary);
+            background: rgba(74, 144, 217, 0.08);
+            transform: scale(1.01);
+        }
+
+        .upload-area.has-image {
+            border-style: solid;
+            border-color: var(--accent);
+        }
+
+        .upload-area .upload-icon {
+            font-size: 3em;
+            color: var(--primary-light);
+            margin-bottom: 8px;
+            transition: var(--transition);
+        }
+
+        .upload-area:hover .upload-icon {
+            transform: scale(1.1);
+            color: var(--primary);
+        }
+
+        .upload-area .upload-text {
+            font-size: 0.9em;
+            color: var(--text-secondary);
+        }
+
+        .upload-area input[type="file"] {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+        }
+
+        .upload-area .preview-img {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            top: 0;
+            left: 0;
+            border-radius: 13px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .upload-area .remove-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 28px;
+            height: 28px;
+            background: rgba(231, 76, 60, 0.9);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 5;
+            transition: var(--transition);
+            opacity: 0;
+        }
+
+        .upload-area.has-image .remove-btn {
+            opacity: 1;
+        }
+
+        .upload-area .remove-btn:hover {
+            transform: scale(1.1);
+            background: var(--danger);
+        }
+
+        /* Upload Options */
+        .upload-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .upload-option-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #eee;
+            border-radius: var(--radius-sm);
+            background: white;
+            cursor: pointer;
+            text-align: center;
+            transition: var(--transition);
+            font-size: 0.85em;
+            color: var(--text-secondary);
+        }
+
+        .upload-option-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: rgba(74, 144, 217, 0.05);
+        }
+
+        .upload-option-btn .opt-icon {
+            font-size: 1.5em;
+            margin-bottom: 4px;
+        }
+
+        /* Photo Time Info */
+        .photo-time-info {
+            margin-top: 12px;
+            padding: 10px 14px;
+            background: rgba(92, 184, 92, 0.08);
+            border-radius: var(--radius-sm);
+            border-left: 3px solid var(--accent);
+            font-size: 0.85em;
+            color: var(--accent-dark);
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .photo-time-info.show {
+            display: block;
+        }
+
+        /* Submit Button */
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-top: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(74, 144, 217, 0.4);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .submit-btn .btn-ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.4);
+            transform: scale(0);
+            animation: ripple 0.6s linear;
+            pointer-events: none;
+        }
+
+        @keyframes ripple {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        /* ========== Homepage / Records List ========== */
+        .record-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: var(--transition);
+            animation: cardSlideUp 0.4s ease forwards;
+            opacity: 0;
+        }
+
+        .record-item:hover {
+            background: rgba(74, 144, 217, 0.04);
+        }
+
+        .record-item:active {
+            background: rgba(74, 144, 217, 0.08);
+            transform: scale(0.98);
+        }
+
+        .record-item .record-time {
+            font-weight: 600;
+            font-size: 1em;
+            color: var(--text-primary);
+        }
+
+        .record-item .record-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .record-item .action-btn {
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: none;
+            font-size: 0.8em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .action-btn.view-btn {
+            background: rgba(74, 144, 217, 0.1);
+            color: var(--primary);
+        }
+
+        .action-btn.view-btn:hover {
+            background: rgba(74, 144, 217, 0.2);
+        }
+
+        .action-btn.reupload-btn {
+            background: rgba(92, 184, 92, 0.1);
+            color: var(--accent-dark);
+        }
+
+        .action-btn.reupload-btn:hover {
+            background: rgba(92, 184, 92, 0.2);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state .empty-icon {
+            font-size: 4em;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        /* ========== Settings Page ========== */
+        .setting-group {
+            margin-bottom: 20px;
+        }
+
+        .setting-group label {
+            display: block;
+            font-size: 0.85em;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .setting-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #eee;
+            border-radius: var(--radius-sm);
+            font-size: 1em;
+            transition: var(--transition);
+            outline: none;
+            background: white;
+        }
+
+        .setting-group input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.1);
+        }
+
+        .save-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-top: 20px;
+        }
+
+        .save-btn:hover {
+            background: var(--accent-dark);
+            transform: translateY(-1px);
+        }
+
+        .save-btn:active {
+            transform: translateY(0);
+        }
+
+        /* ========== Bottom Navigation ========== */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            background: white;
+            padding: 8px 0;
+            padding-bottom: max(8px, env(safe-area-inset-bottom));
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+            z-index: 50;
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px 0;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            color: var(--text-secondary);
+        }
+
+        .nav-item.active {
+            color: var(--primary);
+        }
+
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            width: 30px;
+            height: 3px;
+            background: var(--primary);
+            border-radius: 0 0 3px 3px;
+            animation: navIndicator 0.3s ease;
+        }
+
+        @keyframes navIndicator {
+            from { width: 0; }
+            to { width: 30px; }
+        }
+
+        .nav-item .nav-icon {
+            font-size: 1.5em;
+            margin-bottom: 2px;
+            transition: var(--transition);
+        }
+
+        .nav-item.active .nav-icon {
+            transform: scale(1.1);
+        }
+
+        .nav-item .nav-label {
+            font-size: 0.7em;
+            font-weight: 600;
+        }
+
+        /* ========== Loading Overlay ========== */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            backdrop-filter: blur(4px);
+        }
+
+        .loading-overlay.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .loading-box {
+            background: white;
+            border-radius: var(--radius-md);
+            padding: 30px 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: var(--shadow-lg);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .loading-overlay.show .loading-box {
+            transform: scale(1);
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #eee;
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 12px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 0.9em;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        /* ========== Toast Message ========== */
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: var(--text-primary);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 0.9em;
+            font-weight: 500;
+            z-index: 10000;
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow-md);
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast.success {
+            background: var(--accent);
+        }
+
+        .toast.error {
+            background: var(--danger);
+        }
+
+        /* ========== Detail Panel ========== */
+        .detail-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            backdrop-filter: blur(4px);
+        }
+
+        .detail-panel.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .detail-content {
+            background: white;
+            width: 92%;
+            max-height: 85vh;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            transform: scale(0.9) translateY(20px);
+            transition: transform 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .detail-panel.show .detail-content {
+            transform: scale(1) translateY(0);
+        }
+
+        .detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .detail-header h3 {
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+
+        .detail-close {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: #f0f0f0;
+            border-radius: 50%;
+            font-size: 1.2em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .detail-close:hover {
+            background: #e0e0e0;
+            transform: rotate(90deg);
+        }
+
+        .detail-body {
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .detail-body .detail-row {
+            margin-bottom: 16px;
+        }
+
+        .detail-body .detail-label {
+            font-size: 0.8em;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .detail-body .detail-value {
+            font-size: 1em;
+            font-weight: 500;
+        }
+
+        .detail-body .detail-image {
+            width: 100%;
+            border-radius: var(--radius-sm);
+            margin-top: 8px;
+        }
+
+        /* ========== Re-upload Panel ========== */
+        .reupload-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            backdrop-filter: blur(4px);
+        }
+
+        .reupload-panel.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .reupload-content {
+            background: white;
+            width: 92%;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            transform: scale(0.9) translateY(20px);
+            transition: transform 0.3s ease;
+        }
+
+        .reupload-panel.show .reupload-content {
+            transform: scale(1) translateY(0);
+        }
+
+        .reupload-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .reupload-body {
+            padding: 20px;
+        }
+
+        .reupload-body .upload-area {
+            height: 160px;
+            margin-bottom: 12px;
+        }
+
+        .reupload-body .time-source-select {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .time-source-option {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #eee;
+            border-radius: var(--radius-sm);
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 0.85em;
+        }
+
+        .time-source-option.selected {
+            border-color: var(--primary);
+            background: rgba(74, 144, 217, 0.05);
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .reupload-submit {
+            width: 100%;
+            padding: 12px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .reupload-submit:hover {
+            background: var(--accent-dark);
+        }
+
+        /* ========== Animations ========== */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Stagger animation for list items */
+        .record-item:nth-child(1) { animation-delay: 0.05s; }
+        .record-item:nth-child(2) { animation-delay: 0.1s; }
+        .record-item:nth-child(3) { animation-delay: 0.15s; }
+        .record-item:nth-child(4) { animation-delay: 0.2s; }
+        .record-item:nth-child(5) { animation-delay: 0.25s; }
+        .record-item:nth-child(6) { animation-delay: 0.3s; }
+        .record-item:nth-child(7) { animation-delay: 0.35s; }
+        .record-item:nth-child(8) { animation-delay: 0.4s; }
+        .record-item:nth-child(9) { animation-delay: 0.45s; }
+        .record-item:nth-child(10) { animation-delay: 0.5s; }
+
+        .card:nth-child(1) { animation-delay: 0.1s; }
+        .card:nth-child(2) { animation-delay: 0.2s; }
+        .card:nth-child(3) { animation-delay: 0.3s; }
+
+        /* ========== Refresh Button ========== */
+        .refresh-btn {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 32px;
+            height: 32px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 1.2em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .refresh-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-50%) rotate(180deg);
+        }
+
+        /* ========== Responsive ========== */
+        @media (max-width: 380px) {
+            .time-display .time {
+                font-size: 1.8em;
+            }
+            .upload-area {
+                height: 160px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- ========== Add Record Page ========== -->
+    <div class="page active" id="page-add">
+        <div class="header">
+            <h1>新增打卡</h1>
+        </div>
+        <div class="content">
+            <div class="card">
+                <div class="time-display">
+                    <div class="label">當前時間</div>
+                    <div class="time" id="current-time">--:--:--</div>
+                    <div class="date" id="current-date">----/--/--</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="upload-area" id="upload-area">
+                    <div class="upload-icon">📷</div>
+                    <div class="upload-text">點擊拍照或選擇圖片</div>
+                    <input type="file" id="file-input" accept="image/*" capture="environment">
+                    <img class="preview-img" id="preview-img" style="display:none;">
+                    <button class="remove-btn" id="remove-btn" style="display:none;">✕</button>
+                </div>
+
+                <div class="upload-options">
+                    <div class="upload-option-btn" id="opt-camera">
+                        <div class="opt-icon">📸</div>
+                        <div>相機拍照</div>
+                    </div>
+                    <div class="upload-option-btn" id="opt-gallery">
+                        <div class="opt-icon">🖼️</div>
+                        <div>相簿選擇</div>
+                    </div>
+                </div>
+
+                <div class="photo-time-info" id="photo-time-info">
+                    📅 照片拍攝時間：<span id="photo-exif-time">--</span>
+                </div>
+            </div>
+
+            <button class="submit-btn" id="submit-btn" disabled>
+                提交打卡
+            </button>
+        </div>
+    </div>
+
+    <!-- ========== Homepage Page ========== -->
+    <div class="page" id="page-home">
+        <div class="header">
+            <h1>打卡記錄</h1>
+            <button class="refresh-btn" id="refresh-btn">⟳</button>
+        </div>
+        <div class="content" id="records-container">
+            <div class="card" style="animation-delay: 0.1s;">
+                <div class="empty-state">
+                    <div class="empty-icon">📋</div>
+                    <div>暫無記錄，點擊下方刷新</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== Settings Page ========== -->
+    <div class="page" id="page-settings">
+        <div class="header">
+            <h1>設定</h1>
+        </div>
+        <div class="content">
+            <div class="card">
+                <div class="setting-group">
+                    <label>API 網址</label>
+                    <input type="text" id="api-input" placeholder="請輸入 Google Apps Script 網址">
+                </div>
+                <div class="setting-group">
+                    <label>圖片壓縮率 (0.1 - 1.0)</label>
+                    <input type="number" id="compression-input" min="0.1" max="1" step="0.1" value="0.8">
+                </div>
+                <button class="save-btn" id="save-settings-btn">儲存設定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== Bottom Navigation ========== -->
+    <div class="bottom-nav">
+        <div class="nav-item active" data-page="page-add">
+            <div class="nav-icon">✏️</div>
+            <div class="nav-label">記帳</div>
+        </div>
+        <div class="nav-item" data-page="page-home">
+            <div class="nav-icon">🏠</div>
+            <div class="nav-label">主頁</div>
+        </div>
+        <div class="nav-item" data-page="page-settings">
+            <div class="nav-icon">⚙️</div>
+            <div class="nav-label">設定</div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== Loading Overlay ========== -->
+<div class="loading-overlay" id="loading-overlay">
+    <div class="loading-box">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loading-text">載入中...</div>
+    </div>
+</div>
+
+<!-- ========== Toast ========== -->
+<div class="toast" id="toast"></div>
+
+<!-- ========== Detail Panel ========== -->
+<div class="detail-panel" id="detail-panel">
+    <div class="detail-content">
+        <div class="detail-header">
+            <h3>打卡詳情</h3>
+            <button class="detail-close" id="detail-close">✕</button>
+        </div>
+        <div class="detail-body">
+            <div class="detail-row">
+                <div class="detail-label">打卡時間</div>
+                <div class="detail-value" id="detail-time">--</div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">打卡圖片</div>
+                <img class="detail-image" id="detail-image" src="" alt="打卡圖片">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== Re-upload Panel ========== -->
+<div class="reupload-panel" id="reupload-panel">
+    <div class="reupload-content">
+        <div class="reupload-header">
+            <h3>重新上傳</h3>
+            <button class="detail-close" id="reupload-close">✕</button>
+        </div>
+        <div class="reupload-body">
+            <div class="upload-area" id="reupload-area" style="height:140px;">
+                <div class="upload-icon">📷</div>
+                <div class="upload-text">選擇新圖片</div>
+                <input type="file" id="reupload-file-input" accept="image/*" capture="environment">
+                <img class="preview-img" id="reupload-preview" style="display:none;">
+            </div>
+
+            <div class="time-source-select">
+                <div class="time-source-option selected" data-source="photo" id="time-src-photo">
+                    📅 使用照片時間
+                </div>
+                <div class="time-source-option" data-source="original" id="time-src-original">
+                    🕐 使用原記錄時間
+                </div>
+                <div class="time-source-option" data-source="current" id="time-src-current">
+                    ⏱️ 使用當前時間
+                </div>
+            </div>
+
+            <div class="photo-time-info" id="reupload-photo-time-info">
+                📅 照片拍攝時間：<span id="reupload-exif-time">--</span>
+            </div>
+
+            <button class="reupload-submit" id="reupload-submit" disabled>確認重新上傳</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ========== Global State ==========
+let API_URL = '';
+let COMPRESSION_RATE = 0.8;
+let currentFileData = null;
+let currentPhotoTime = null;
+let reuploadTarget = null;
+let reuploadFileData = null;
+let reuploadPhotoTime = null;
+let reuploadTimeSource = 'photo';
+
+const STORAGE_KEY_API = 'user_api_url';
+const STORAGE_KEY_COMPRESSION = 'image_compression_rate';
+
+// ========== Initialization ==========
+document.addEventListener('DOMContentLoaded', () => {
+    loadSettings();
+    startClock();
+    initNavigation();
+    initAddRecord();
+    initSettings();
+    initDetailPanel();
+    initReuploadPanel();
+
+    // Auto load records when visiting home page
+    setTimeout(() => loadRecords(), 300);
+});
+
+// ========== Settings ==========
+function loadSettings() {
+    const savedApi = localStorage.getItem(STORAGE_KEY_API);
+    if (savedApi) API_URL = savedApi;
+
+    const savedCompression = localStorage.getItem(STORAGE_KEY_COMPRESSION);
+    if (savedCompression) COMPRESSION_RATE = parseFloat(savedCompression);
+
+    document.getElementById('api-input').value = API_URL;
+    document.getElementById('compression-input').value = COMPRESSION_RATE;
+}
+
+function initSettings() {
+    document.getElementById('save-settings-btn').addEventListener('click', () => {
+        const newApi = document.getElementById('api-input').value.trim();
+        const newCompression = document.getElementById('compression-input').value.trim();
+
+        if (!newApi) {
+            showToast('請輸入有效的 API 網址', 'error');
+            return;
+        }
+        if (!newCompression || newCompression < 0.1 || newCompression > 1) {
+            showToast('壓縮率需介於 0.1 - 1.0', 'error');
+            return;
+        }
+
+        API_URL = newApi;
+        COMPRESSION_RATE = parseFloat(newCompression);
+        localStorage.setItem(STORAGE_KEY_API, newApi);
+        localStorage.setItem(STORAGE_KEY_COMPRESSION, newCompression);
+
+        showToast('設定已儲存 ✅', 'success');
+    });
+}
+
+// ========== Clock ==========
+function startClock() {
+    function update() {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('zh-TW', { hour12: false });
+        const dateStr = now.toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
+        document.getElementById('current-time').textContent = timeStr;
+        document.getElementById('current-date').textContent = dateStr;
+    }
+    update();
+    setInterval(update, 1000);
+}
+
+// ========== Navigation ==========
+function initNavigation() {
+    const navItems = document.querySelectorAll('.nav-item');
+    const pages = document.querySelectorAll('.page');
+
+    navItems.forEach(item => {
+        item.addEventListener('click', () => {
+            const targetPage = item.dataset.page;
+            const currentPage = document.querySelector('.page.active');
+
+            if (currentPage.id === targetPage) return;
+
+            // Update nav
+            navItems.forEach(n => n.classList.remove('active'));
+            item.classList.add('active');
+
+            // Animate page transition
+            const targetEl = document.getElementById(targetPage);
+            const currentIndex = Array.from(pages).indexOf(currentPage);
+            const targetIndex = Array.from(pages).indexOf(targetEl);
+
+            currentPage.classList.remove('active');
+            if (targetIndex > currentIndex) {
+                currentPage.classList.add('slide-left');
+            }
+
+            setTimeout(() => {
+                currentPage.classList.remove('slide-left');
+                targetEl.classList.add('active');
+            }, 50);
+
+            // Load records when visiting home
+            if (targetPage === 'page-home') {
+                loadRecords();
+            }
+        });
+    });
+}
+
+// ========== EXIF Parser ==========
+function parseEXIFDateTime(arrayBuffer) {
+    try {
+        const view = new DataView(arrayBuffer);
+        
+        // Check JPEG SOI marker
+        if (view.getUint16(0) !== 0xFFD8) return null;
+
+        let offset = 2;
+        const length = view.byteLength;
+
+        while (offset < length) {
+            if (view.getUint16(offset) === 0xFFE1) { // APP1 marker
+                const exifBlock = offset + 4;
+                
+                // Check "Exif\0\0"
+                const exifStr = String.fromCharCode(
+                    view.getUint8(exifBlock),
+                    view.getUint8(exifBlock + 1),
+                    view.getUint8(exifBlock + 2),
+                    view.getUint8(exifBlock + 3)
+                );
+                if (exifStr !== 'Exif') return null;
+
+                const tiffOffset = exifBlock + 6;
+                const bigEndian = view.getUint16(tiffOffset) === 0x4D4D;
+                const getUint16 = (o) => view.getUint16(o, !bigEndian);
+                const getUint32 = (o) => view.getUint32(o, !bigEndian);
+
+                const ifdOffset = tiffOffset + getUint32(tiffOffset + 4);
+                const numEntries = getUint16(ifdOffset);
+
+                for (let i = 0; i < numEntries; i++) {
+                    const entryOffset = ifdOffset + 2 + (i * 12);
+                    const tag = getUint16(entryOffset);
+                    
+                    // Tag 0x9003 = DateTimeOriginal
+                    if (tag === 0x9003) {
+                        const valueOffset = getUint32(entryOffset + 8);
+                        const strOffset = tiffOffset + valueOffset;
+                        let dateStr = '';
+                        for (let j = 0; j < 19; j++) {
+                            dateStr += String.fromCharCode(view.getUint8(strOffset + j));
+                        }
+                        // Format: "2025:07:24 10:07:30" -> "2025/07/24 10:07:30"
+                        return dateStr.replace(/(\d{4}):(\d{2}):(\d{2})/, '$1/$2/$3');
+                    }
+                }
+                return null;
+            }
+            
+            // Move to next marker
+            const markerLength = view.getUint16(offset + 2);
+            offset += 2 + markerLength;
+        }
+        return null;
+    } catch (e) {
+        console.warn('EXIF parse error:', e);
+        return null;
+    }
+}
+
+// ========== Image Compression ==========
+function compressImage(file, quality = 0.8) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                const MAX_WIDTH = 1024;
+                const MAX_HEIGHT = 1024;
+                let scale = Math.min(1, MAX_WIDTH / img.width, MAX_HEIGHT / img.height);
+                
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width * scale;
+                canvas.height = img.height * scale;
+
+                const ctx = canvas.getContext('2d');
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                try {
+                    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                    const base64 = dataUrl.split(',')[1];
+                    resolve({
+                        base64: base64,
+                        previewUrl: dataUrl,
+                        width: canvas.width,
+                        height: canvas.height
+                    });
+                } catch (err) {
+                    reject(err);
+                }
+            };
+            img.onerror = () => reject(new Error('圖片載入失敗'));
+            img.src = e.target.result;
+        };
+        reader.onerror = () => reject(new Error('檔案讀取失敗'));
+        reader.readAsDataURL(file);
+    });
+}
+
+// ========== Add Record ==========
+function initAddRecord() {
+    const fileInput = document.getElementById('file-input');
+    const previewImg = document.getElementById('preview-img');
+    const removeBtn = document.getElementById('remove-btn');
+    const uploadArea = document.getElementById('upload-area');
+    const submitBtn = document.getElementById('submit-btn');
+    const optCamera = document.getElementById('opt-camera');
+    const optGallery = document.getElementById('opt-gallery');
+
+    // Camera option
+    optCamera.addEventListener('click', () => {
+        fileInput.setAttribute('capture', 'environment');
+        fileInput.click();
+    });
+
+    // Gallery option
+    optGallery.addEventListener('click', () => {
+        fileInput.removeAttribute('capture');
+        fileInput.click();
+    });
+
+    // File selected
+    fileInput.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file || !file.type.startsWith('image/')) return;
+
+        showLoading('處理圖片中...');
+
+        try {
+            // Read EXIF data
+            const arrayBuffer = await file.arrayBuffer();
+            const exifTime = parseEXIFDateTime(arrayBuffer);
+            
+            // Compress image
+            const result = await compressImage(file, COMPRESSION_RATE);
+            
+            currentFileData = {
+                name: file.name,
+                type: file.type,
+                contents: result.base64
+            };
+
+            // Show preview
+            previewImg.src = result.previewUrl;
+            previewImg.style.display = 'block';
+            removeBtn.style.display = 'flex';
+            uploadArea.classList.add('has-image');
+            submitBtn.disabled = false;
+
+            // Show EXIF time if available
+            const photoTimeInfo = document.getElementById('photo-time-info');
+            if (exifTime) {
+                currentPhotoTime = exifTime;
+                document.getElementById('photo-exif-time').textContent = exifTime;
+                photoTimeInfo.classList.add('show');
+            } else {
+                // Fallback to file modified time
+                const fileTime = new Date(file.lastModified).toLocaleString('zh-TW', {
+                    year: 'numeric', month: '2-digit', day: '2-digit',
+                    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+                });
+                currentPhotoTime = fileTime;
+                document.getElementById('photo-exif-time').textContent = fileTime + ' (檔案修改時間)';
+                photoTimeInfo.classList.add('show');
+            }
+
+            showToast('圖片已壓縮 ✓', 'success');
+        } catch (err) {
+            console.error(err);
+            showToast('圖片處理失敗: ' + err.message, 'error');
+        }
+
+        hideLoading();
+    });
+
+    // Remove image
+    removeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        resetUploadArea();
+    });
+
+    // Submit
+    submitBtn.addEventListener('click', () => {
+        if (!currentFileData) {
+            showToast('請先選擇圖片', 'error');
+            return;
+        }
+        if (!API_URL) {
+            showToast('請先到設定頁面輸入 API 網址', 'error');
+            return;
+        }
+
+        // Use photo time if available, otherwise current time
+        const timestamp = currentPhotoTime || getCurrentTimestamp();
+        submitRecord(currentFileData, timestamp);
+    });
+
+    // Ripple effect on submit button
+    submitBtn.addEventListener('click', function(e) {
+        const ripple = document.createElement('span');
+        ripple.classList.add('btn-ripple');
+        const rect = this.getBoundingClientRect();
+        ripple.style.left = (e.clientX - rect.left) + 'px';
+        ripple.style.top = (e.clientY - rect.top) + 'px';
+        ripple.style.width = ripple.style.height = Math.max(rect.width, rect.height) + 'px';
+        this.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 600);
+    });
+}
+
+function resetUploadArea() {
+    const previewImg = document.getElementById('preview-img');
+    const removeBtn = document.getElementById('remove-btn');
+    const uploadArea = document.getElementById('upload-area');
+    const submitBtn = document.getElementById('submit-btn');
+    const photoTimeInfo = document.getElementById('photo-time-info');
+
+    previewImg.style.display = 'none';
+    previewImg.src = '';
+    removeBtn.style.display = 'none';
+    uploadArea.classList.remove('has-image');
+    submitBtn.disabled = true;
+    photoTimeInfo.classList.remove('show');
+    currentFileData = null;
+    currentPhotoTime = null;
+    document.getElementById('file-input').value = '';
+}
+
+function getCurrentTimestamp() {
+    const now = new Date();
+    return now.toLocaleDateString('zh-TW') + ' ' + now.toLocaleTimeString('zh-TW', { hour12: false });
+}
+
+function submitRecord(fileData, timestamp) {
+    showLoading('上傳中...');
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', API_URL, true);
+    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+
+    const params = `name=${encodeURIComponent(fileData.name)}&type=${encodeURIComponent(fileData.type)}&contents=${encodeURIComponent(fileData.contents)}&timestamp=${encodeURIComponent(timestamp)}`;
+    
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+            hideLoading();
+            if (xhr.status === 200) {
+                showToast('上傳成功 ✅', 'success');
+                resetUploadArea();
+            } else {
+                showToast('上傳失敗 (' + xhr.status + ')', 'error');
+            }
+        }
+    };
+
+    xhr.onerror = function() {
+        hideLoading();
+        showToast('網路錯誤，請檢查連線', 'error');
+    };
+
+    xhr.send(params);
+}
+
+// ========== Records List ==========
+function loadRecords() {
+    if (!API_URL) {
+        showToast('請先設定 API 網址', 'error');
+        return;
+    }
+
+    showLoading('載入記錄中...');
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', API_URL + '?action=getRecords', true);
+
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+            hideLoading();
+            if (xhr.status === 200) {
+                try {
+                    const records = JSON.parse(xhr.responseText);
+                    renderRecords(records);
+                    showToast('載入成功', 'success');
+                } catch (err) {
+                    showToast('資料格式錯誤', 'error');
+                }
+            } else {
+                showToast('載入失敗 (' + xhr.status + ')', 'error');
+            }
+        }
+    };
+
+    xhr.onerror = function() {
+        hideLoading();
+        showToast('網路錯誤', 'error');
+    };
+
+    xhr.send();
+}
+
+function renderRecords(records) {
+    const container = document.getElementById('records-container');
+    
+    if (!records || records.length === 0) {
+        container.innerHTML = `
+            <div class="card" style="animation-delay: 0.1s;">
+                <div class="empty-state">
+                    <div class="empty-icon">📋</div>
+                    <div>暫無打卡記錄</div>
+                </div>
+            </div>
+        `;
+        return;
+    }
+
+    let html = '<div class="card" style="padding: 8px 0; animation-delay: 0.1s;">';
+    records.forEach((item, index) => {
+        const formattedTime = formatTime(item['前端記錄時間']);
+        html += `
+            <div class="record-item" style="animation-delay: ${0.05 + index * 0.05}s;">
+                <div class="record-time">${formattedTime}</div>
+                <div class="record-actions">
+                    <button class="action-btn view-btn" onclick="viewRecord('${item['檔名']}', '${item['前端記錄時間']}')">查看</button>
+                    <button class="action-btn reupload-btn" onclick="openReupload('${item['檔名']}', '${item['前端記錄時間']}')">重傳</button>
+                </div>
+            </div>
+        `;
+    });
+    html += '</div>';
+    container.innerHTML = html;
+}
+
+function formatTime(isoString) {
+    try {
+        const date = new Date(isoString);
+        if (isNaN(date.getTime())) return isoString;
+        
+        const formatter = new Intl.DateTimeFormat('zh-HK', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23',
+            timeZone: 'Asia/Hong_Kong'
+        });
+        return formatter.format(date).replace(/(\d{4})-(\d{2})-(\d{2})/, '$1/$2/$3');
+    } catch (e) {
+        return isoString;
+    }
+}
+
+// Refresh button
+document.getElementById('refresh-btn').addEventListener('click', () => {
+    loadRecords();
+});
+
+// ========== Detail Panel ==========
+function initDetailPanel() {
+    document.getElementById('detail-close').addEventListener('click', closeDetailPanel);
+    document.getElementById('detail-panel').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) closeDetailPanel();
+    });
+}
+
+function viewRecord(filename, time) {
+    if (!API_URL) {
+        showToast('請先設定 API 網址', 'error');
+        return;
+    }
+
+    showLoading('載入圖片...');
+
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', API_URL + '?action=getImage&name=' + encodeURIComponent(filename), true);
+
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState === 4) {
+            hideLoading();
+            if (xhr.status === 200) {
+                document.getElementById('detail-image').src = xhr.responseText;
+                document.getElementById('detail-time').textContent = formatTime(time);
+                document.getElementById('detail-panel').classList.add('show');
+            } else {
+                showToast('載入圖片失敗', 'error');
+            }
+        }
+    };
+
+    xhr.send();
+}
+
+function closeDetailPanel() {
+    document.getElementById('detail-panel').classList.remove('show');
+    setTimeout(() => {
+        document.getElementById('detail-image').src = '';
+    }, 300);
+}
+
+// ========== Re-upload Panel ==========
+function initReuploadPanel() {
+    document.getElementById('reupload-close').addEventListener('click', closeReuploadPanel);
+    document.getElementById('reupload-panel').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) closeReuploadPanel();
+    });
+
+    // Time source selection
+    document.querySelectorAll('.time-source-option').forEach(opt => {
+        opt.addEventListener('click', () => {
+            document.querySelectorAll('.time-source-option').forEach(o => o.classList.remove('selected'));
+            opt.classList.add('selected');
+            reuploadTimeSource = opt.dataset.source;
+        });
+    });
+
+    // File input for reupload
+    document.getElementById('reupload-file-input').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file || !file.type.startsWith('image/')) return;
+
+        showLoading('處理圖片...');
+
+        try {
+            const arrayBuffer = await file.arrayBuffer();
+            const exifTime = parseEXIFDateTime(arrayBuffer);
+            const result = await compressImage(file, COMPRESSION_RATE);
+
+            reuploadFileData = {
+                name: file.name,
+                type: file.type,
+                contents: result.base64
+            };
+
+            // Show preview
+            const preview = document.getElementById('reupload-preview');
+            preview.src = result.previewUrl;
+            preview.style.display = 'block';
+
+            // Show EXIF time
+            const infoEl = document.getElementById('reupload-photo-time-info');
+            if (exifTime) {
+                reuploadPhotoTime = exifTime;
+                document.getElementById('reupload-exif-time').textContent = exifTime;
+                infoEl.classList.add('show');
+            } else {
+                const fileTime = new Date(file.lastModified).toLocaleString('zh-TW', {
+                    year: 'numeric', month: '2-digit', day: '2-digit',
+                    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+                });
+                reuploadPhotoTime = fileTime;
+                document.getElementById('reupload-exif-time').textContent = fileTime + ' (檔案修改時間)';
+                infoEl.classList.add('show');
+            }
+
+            document.getElementById('reupload-submit').disabled = false;
+            showToast('圖片已準備好', 'success');
+        } catch (err) {
+            showToast('圖片處理失敗', 'error');
+        }
+
+        hideLoading();
+    });
+
+    // Submit reupload
+    document.getElementById('reupload-submit').addEventListener('click', () => {
+        if (!reuploadFileData || !reuploadTarget) return;
+        if (!API_URL) {
+            showToast('請先設定 API 網址', 'error');
+            return;
+        }
+
+        let timestamp;
+        switch (reuploadTimeSource) {
+            case 'photo':
+                timestamp = reuploadPhotoTime || getCurrentTimestamp();
+                break;
+            case 'original':
+                timestamp = reuploadTarget.originalTime;
+                break;
+            case 'current':
+                timestamp = getCurrentTimestamp();
+                break;
+            default:
+                timestamp = getCurrentTimestamp();
+        }
+
+        showLoading('重新上傳中...');
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', API_URL, true);
+        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+
+        const params = `name=${encodeURIComponent(reuploadFileData.name)}&type=${encodeURIComponent(reuploadFileData.type)}&contents=${encodeURIComponent(reuploadFileData.contents)}&timestamp=${encodeURIComponent(timestamp)}&reupload=true&original_name=${encodeURIComponent(reuploadTarget.filename)}`;
+
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState === 4) {
+                hideLoading();
+                if (xhr.status === 200) {
+                    showToast('重新上傳成功 ✅', 'success');
+                    closeReuploadPanel();
+                    loadRecords();
+                } else {
+                    showToast('重新上傳失敗', 'error');
+                }
+            }
+        };
+
+        xhr.send(params);
+    });
+}
+
+function openReupload(filename, originalTime) {
+    reuploadTarget = { filename, originalTime };
+    reuploadFileData = null;
+    reuploadPhotoTime = null;
+    reuploadTimeSource = 'photo';
+
+    // Reset UI
+    document.getElementById('reupload-preview').style.display = 'none';
+    document.getElementById('reupload-preview').src = '';
+    document.getElementById('reupload-file-input').value = '';
+    document.getElementById('reupload-submit').disabled = true;
+    document.getElementById('reupload-photo-time-info').classList.remove('show');
+
+    // Reset time source selection
+    document.querySelectorAll('.time-source-option').forEach(o => o.classList.remove('selected'));
+    document.getElementById('time-src-photo').classList.add('selected');
+
+    document.getElementById('reupload-panel').classList.add('show');
+}
+
+function closeReuploadPanel() {
+    document.getElementById('reupload-panel').classList.remove('show');
+    reuploadTarget = null;
+    reuploadFileData = null;
+}
+
+// ========== Loading & Toast ==========
+function showLoading(message = '載入中...') {
+    const overlay = document.getElementById('loading-overlay');
+    document.getElementById('loading-text').textContent = message;
+    overlay.classList.add('show');
+}
+
+function hideLoading() {
+    document.getElementById('loading-overlay').classList.remove('show');
+}
+
+function showToast(message, type = '') {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.className = 'toast ' + type;
+    
+    // Force reflow
+    toast.offsetHeight;
+    toast.classList.add('show');
+
+    setTimeout(() => {
+        toast.classList.remove('show');
+    }, 2500);
+}
+
+// ========== Prevent zoom on double tap ==========
+let lastTouchEnd = 0;
+document.addEventListener('touchend', (e) => {
+    const now = Date.now();
+    if (now - lastTouchEnd <= 300) {
+        e.preventDefault();
+    }
+    lastTouchEnd = now;
+}, false);
+</script>
+
+</body>
+</html>
