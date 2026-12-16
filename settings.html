@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,minimum-scale=1.0,user-scalable=no">
+    <title>記帳打卡</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/settings.css">
+</head>
+<body>
+
+<div class="app-container">
+    <!-- ========== Settings Page ========== -->
+    <div class="page active" id="page-settings">
+        <div class="header">
+            <h1>設定</h1>
+        </div>
+        <div class="content">
+            <div class="card">
+                <div class="setting-group">
+                    <label>儲存模式</label>
+                    <div class="mode-select">
+                        <div class="mode-option selected" data-mode="api" id="mode-api">☁️ API 模式</div>
+                        <div class="mode-option" data-mode="local" id="mode-local">📱 離線模式</div>
+                    </div>
+                    <div class="mode-hint" id="mode-hint">記錄將上傳至下方設定的 API 網址</div>
+                </div>
+                <div class="setting-group">
+                    <label>API 網址</label>
+                    <input type="text" id="api-input" placeholder="請輸入 Google Apps Script 網址">
+                </div>
+                <div class="setting-group">
+                    <label>圖片壓縮率 (0.1 - 1.0)</label>
+                    <input type="number" id="compression-input" min="0.1" max="1" step="0.1" value="0.8">
+                </div>
+                <button class="save-btn" id="save-settings-btn">儲存設定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== Bottom Navigation ========== -->
+    <div class="bottom-nav">
+        <a class="nav-item" href="record.html">
+            <div class="nav-icon">✏️</div>
+            <div class="nav-label">記帳</div>
+        </a>
+        <a class="nav-item" href="home.html">
+            <div class="nav-icon">🏠</div>
+            <div class="nav-label">主頁</div>
+        </a>
+        <a class="nav-item active" href="settings.html">
+            <div class="nav-icon">⚙️</div>
+            <div class="nav-label">設定</div>
+        </a>
+    </div>
+</div>
+
+<!-- ========== Loading Overlay ========== -->
+<div class="loading-overlay" id="loading-overlay">
+    <div class="loading-box">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loading-text">載入中...</div>
+    </div>
+</div>
+
+<!-- ========== Toast ========== -->
+<div class="toast" id="toast"></div>
+
+<script src="js/common.js"></script>
+<script src="js/settings.js"></script>
+
+</body>
+</html>

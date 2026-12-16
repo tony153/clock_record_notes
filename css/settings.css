@@ -1,0 +1,92 @@
+/* ==========================================================================
+   settings.css —— 仅「设定」页（settings.html）特有的样式
+   ========================================================================== */
+
+.setting-group {
+    margin-bottom: 20px;
+}
+
+.setting-group label {
+    display: block;
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.setting-group input {
+    width: 100%;
+    padding: 14px 16px;
+    border: 2px solid #eee;
+    border-radius: var(--radius-sm);
+    font-size: 1em;
+    transition: var(--transition);
+    outline: none;
+    background: white;
+}
+
+.setting-group input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.1);
+}
+
+/* ========== Storage Mode Select ========== */
+.mode-select {
+    display: flex;
+    gap: 8px;
+}
+
+.mode-option {
+    flex: 1;
+    padding: 12px 10px;
+    border: 2px solid #eee;
+    border-radius: var(--radius-sm);
+    background: white;
+    text-align: center;
+    cursor: pointer;
+    transition: var(--transition);
+    font-size: 0.9em;
+    color: var(--text-secondary);
+}
+
+.mode-option:hover {
+    border-color: var(--primary-light);
+}
+
+.mode-option.selected {
+    border-color: var(--primary);
+    background: rgba(74, 144, 217, 0.05);
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.mode-hint {
+    margin-top: 8px;
+    font-size: 0.8em;
+    color: var(--text-secondary);
+}
+
+.save-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 1em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    margin-top: 20px;
+}
+
+.save-btn:hover {
+    background: var(--accent-dark);
+    transform: translateY(-1px);
+}
+
+.save-btn:active {
+    transform: translateY(0);
+}

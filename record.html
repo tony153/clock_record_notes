@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,minimum-scale=1.0,user-scalable=no">
+    <title>記帳打卡</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/add.css">
+</head>
+<body>
+
+<div class="app-container">
+    <!-- ========== Add Record Page ========== -->
+    <div class="page active" id="page-add">
+        <div class="header">
+            <h1>新增打卡</h1>
+        </div>
+        <div class="content">
+            <div class="card">
+                <div class="time-display">
+                    <div class="label">當前時間</div>
+                    <div class="time" id="current-time">--:--:--</div>
+                    <div class="date" id="current-date">----/--/--</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="upload-area" id="upload-area">
+                    <div class="upload-icon">📷</div>
+                    <div class="upload-text">點擊拍照或選擇圖片</div>
+                    <input type="file" id="file-input" accept="image/*" capture="environment">
+                    <img class="preview-img" id="preview-img" style="display:none;">
+                    <button class="remove-btn" id="remove-btn" style="display:none;">✕</button>
+                </div>
+
+                <div class="upload-options">
+                    <div class="upload-option-btn" id="opt-camera">
+                        <div class="opt-icon">📸</div>
+                        <div>相機拍照</div>
+                    </div>
+                    <div class="upload-option-btn" id="opt-gallery">
+                        <div class="opt-icon">🖼️</div>
+                        <div>相簿選擇</div>
+                    </div>
+                </div>
+
+                <div class="photo-time-info" id="photo-time-info">
+                    📅 照片拍攝時間：<span id="photo-exif-time">--</span>
+                </div>
+            </div>
+
+            <button class="submit-btn" id="submit-btn" disabled>
+                提交打卡
+            </button>
+        </div>
+    </div>
+
+    <!-- ========== Bottom Navigation ========== -->
+    <div class="bottom-nav">
+        <a class="nav-item active" href="record.html">
+            <div class="nav-icon">✏️</div>
+            <div class="nav-label">記帳</div>
+        </a>
+        <a class="nav-item" href="home.html">
+            <div class="nav-icon">🏠</div>
+            <div class="nav-label">主頁</div>
+        </a>
+        <a class="nav-item" href="settings.html">
+            <div class="nav-icon">⚙️</div>
+            <div class="nav-label">設定</div>
+        </a>
+    </div>
+</div>
+
+<!-- ========== Loading Overlay ========== -->
+<div class="loading-overlay" id="loading-overlay">
+    <div class="loading-box">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loading-text">載入中...</div>
+    </div>
+</div>
+
+<!-- ========== Toast ========== -->
+<div class="toast" id="toast"></div>
+
+<script src="js/common.js"></script>
+<script src="js/add.js"></script>
+
+</body>
+</html>
