@@ -90,3 +90,33 @@
 .save-btn:active {
     transform: translateY(0);
 }
+
+/* ========== Clear Local Data (Danger) ========== */
+.clear-group {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid #eee;
+    margin-bottom: 0;
+}
+
+.danger-btn {
+    width: 100%;
+    padding: 14px;
+    background: #e74c3c;
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 1em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.danger-btn:hover {
+    background: #c0392b;
+    transform: translateY(-1px);
+}
+
+.danger-btn:active {
+    transform: translateY(0);
+}

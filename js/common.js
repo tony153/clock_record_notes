@@ -68,6 +68,16 @@ function idbGetAllRecords() {
     }));
 }
 
+function idbClearAllRecords() {
+    return openCheckinDB().then((db) => new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).clear();
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error); };
+        tx.onabort = () => { db.close(); reject(tx.error); };
+    }));
+}
+
 // ========== EXIF Parser ==========
 function parseEXIFDateTime(arrayBuffer) {
     try {

@@ -60,7 +60,25 @@ function initSettings() {
     });
 }
 
+// ========== 清空離線模式記錄（二次確認後刪除 IndexedDB 資料） ==========
+function initClearLocal() {
+    document.getElementById('clear-local-btn').addEventListener('click', async () => {
+        const confirmed = confirm('確定要清空離線模式記錄嗎？\n瀏覽器內置資料庫中的所有打卡記錄將被刪除，且無法恢復。');
+        if (!confirmed) return;
+        try {
+            showLoading('正在清空...');
+            await idbClearAllRecords();
+            hideLoading();
+            showToast('離線記錄已清空', 'success');
+        } catch (err) {
+            hideLoading();
+            showToast('清空失敗：' + ((err && err.message) ? err.message : '未知錯誤'), 'error');
+        }
+    });
+}
+
 // ========== Initialization ==========
 document.addEventListener('DOMContentLoaded', () => {
     initSettings();
+    initClearLocal();
 });
