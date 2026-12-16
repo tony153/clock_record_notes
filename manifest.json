@@ -1,6 +1,6 @@
 {
   "name": "打卡記錄",
-  "short_name": "CRN",
+  "short_name": "打卡",
   "start_url": "./record.html",
   "display": "standalone",
   "background_color": "#ffffff",
